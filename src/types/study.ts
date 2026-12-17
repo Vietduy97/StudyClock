@@ -27,7 +27,8 @@ export interface Subject {
   name: string;
   goalHours: number;
   timer: SubjectTimerState;
-  weekNotes: string[];
+  note: string;
+  weekNotes?: string[];
   weeks?: WeekPercentage[];
 }
 
@@ -39,7 +40,6 @@ export interface StudyTrackerState {
 }
 
 export interface NoteStatistics {
-  totalNotedWeeks: number;
-  totalWeeks: number;
-  subjectNotedCountMap: Record<string, number>;
+  notedSubjectsCount: number;
+  totalSubjectsCount: number;
 }

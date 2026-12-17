@@ -7,7 +7,6 @@ import type { Subject } from "@/types/study";
 interface SubjectOverviewGridProps {
   subjects: Subject[];
   activeSubjectId: string;
-  subjectNotedCountMap: Record<string, number>;
   subjectElapsedMap: Record<string, number>;
   onSelectSubject: (subjectId: string) => void;
 }
@@ -15,7 +14,6 @@ interface SubjectOverviewGridProps {
 export function SubjectOverviewGrid({
   subjects,
   activeSubjectId,
-  subjectNotedCountMap,
   subjectElapsedMap,
   onSelectSubject,
 }: SubjectOverviewGridProps) {
@@ -32,7 +30,7 @@ export function SubjectOverviewGrid({
           </h2>
         </div>
         <span className="text-xs text-zinc-500">
-          Chọn môn để quản lý timer &amp; ghi chú 15 tuần
+          Chọn môn để quản lý timer &amp; ghi chú
         </span>
       </div>
 
@@ -41,22 +39,10 @@ export function SubjectOverviewGrid({
           const isActive = subject.id === activeSubjectId;
           const isRunning = subject.timer.status === "running";
           const isPaused = subject.timer.status === "paused";
-          const notedCount = subjectNotedCountMap[subject.id] ?? 0;
           const elapsedMs = subjectElapsedMap[subject.id] ?? 0;
           const goalMs = hoursToMs(subject.goalHours);
           const timeGoalPct = goalMs > 0 ? (elapsedMs / goalMs) * 100 : 0;
-
-          const latestNoteIdx = [...subject.weekNotes]
-            .reverse()
-            .findIndex((n) => n.trim().length > 0);
-          const latestNoteWeek =
-            latestNoteIdx >= 0
-              ? subject.weekNotes.length - latestNoteIdx
-              : null;
-          const latestNoteText =
-            latestNoteWeek !== null
-              ? subject.weekNotes[latestNoteWeek - 1].trim()
-              : "";
+          const trimmedNote = subject.note.trim();
 
           return (
             <button
@@ -79,9 +65,6 @@ export function SubjectOverviewGrid({
                       {subject.name}
                     </h3>
                   </div>
-                  <p className="mt-1 text-xs text-zinc-500">
-                    {notedCount}/15 tuần có ghi chú
-                  </p>
                 </div>
 
                 {isRunning ? (
@@ -100,14 +83,10 @@ export function SubjectOverviewGrid({
               <div className="mt-4 rounded-lg border border-zinc-800/70 bg-[#0b0b0e] px-3 py-2">
                 <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
                   <StickyNote className="h-3 w-3 text-indigo-400/80" />
-                  <span>
-                    {latestNoteWeek !== null
-                      ? `Ghi chú gần nhất (Tuần ${latestNoteWeek})`
-                      : "Ghi chú"}
-                  </span>
+                  <span>Ghi chú</span>
                 </div>
                 <p className="mt-1 truncate text-xs text-zinc-300">
-                  {latestNoteText || (
+                  {trimmedNote || (
                     <span className="text-zinc-600">Chưa có ghi chú</span>
                   )}
                 </p>

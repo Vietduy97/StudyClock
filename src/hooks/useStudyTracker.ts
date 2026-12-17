@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createDefaultState,
-  createEmptyWeekNotes,
   MAX_GOAL_HOURS,
   STORAGE_KEY,
-  WEEKS_PER_SUBJECT,
 } from "@/lib/constants";
 import { calculateNoteStatistics } from "@/lib/stats";
 import { loadStateFromStorage, sanitizeState, saveStateToStorage } from "@/lib/storage";
@@ -328,23 +326,20 @@ export function useStudyTracker() {
     [commitState]
   );
 
-  // --- 15-Week Notes Actions ---
-  const updateWeekNote = useCallback(
-    (subjectId: string, weekIndex: number, note: string) => {
-      if (weekIndex < 0 || weekIndex >= WEEKS_PER_SUBJECT) return;
-      const safeNote = note.slice(0, 1000);
+  // --- Subject Note Actions ---
+  const updateSubjectNote = useCallback(
+    (subjectId: string, note: string) => {
+      const safeNote = note.slice(0, 10000);
 
       commitState((prev) => ({
         ...prev,
         subjects: prev.subjects.map((subject) => {
-          if (subject.id !== subjectId) return subject;
-          if ((subject.weekNotes[weekIndex] ?? "") === safeNote) return subject;
-
-          const nextNotes = [...subject.weekNotes];
-          nextNotes[weekIndex] = safeNote;
+          if (subject.id !== subjectId || subject.note === safeNote) {
+            return subject;
+          }
           return {
             ...subject,
-            weekNotes: nextNotes,
+            note: safeNote,
           };
         }),
       }));
@@ -352,16 +347,16 @@ export function useStudyTracker() {
     [commitState]
   );
 
-  // Resets ONLY the 15-week notes of the subject; timer history is preserved untouched.
-  const resetSubjectNotes = useCallback(
+  // Clears ONLY the subject note; timer history is preserved untouched.
+  const resetSubjectNote = useCallback(
     (subjectId: string) => {
       commitState((prev) => ({
         ...prev,
         subjects: prev.subjects.map((subject) => {
-          if (subject.id !== subjectId) return subject;
+          if (subject.id !== subjectId || subject.note === "") return subject;
           return {
             ...subject,
-            weekNotes: createEmptyWeekNotes(),
+            note: "",
           };
         }),
       }));
@@ -410,7 +405,7 @@ export function useStudyTracker() {
     pauseSubjectTimer,
     resumeSubjectTimer,
     resetSubjectTimer,
-    updateWeekNote,
-    resetSubjectNotes,
+    updateSubjectNote,
+    resetSubjectNote,
   };
 }

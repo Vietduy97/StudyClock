@@ -23,7 +23,7 @@ export function Header({
               STUDY TRACKER
             </h1>
             <p className="text-xs text-zinc-500">
-              Quản lý thời gian &amp; ghi chú 6 môn học (15 tuần/môn)
+              Quản lý thời gian &amp; ghi chú 6 môn học
             </p>
           </div>
         </div>

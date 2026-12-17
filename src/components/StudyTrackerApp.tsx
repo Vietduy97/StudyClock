@@ -26,8 +26,8 @@ export function StudyTrackerApp() {
     pauseSubjectTimer,
     resumeSubjectTimer,
     resetSubjectTimer,
-    updateWeekNote,
-    resetSubjectNotes,
+    updateSubjectNote,
+    resetSubjectNote,
   } = useStudyTracker();
 
   const [formattedDate, setFormattedDate] = useState<string>("");
@@ -86,12 +86,11 @@ export function StudyTrackerApp() {
         <SubjectOverviewGrid
           subjects={state.subjects}
           activeSubjectId={activeSubject.id}
-          subjectNotedCountMap={noteStats.subjectNotedCountMap}
           subjectElapsedMap={subjectElapsedMap}
           onSelectSubject={handleSelectFromOverview}
         />
 
-        {/* Subject Tabs + Subject Timer + 15-Week Notes */}
+        {/* Subject Tabs + Subject Timer + Subject Note */}
         <section
           ref={workspaceRef}
           aria-label="Chi tiết môn học đang chọn"
@@ -100,7 +99,6 @@ export function StudyTrackerApp() {
           <SubjectTabs
             subjects={state.subjects}
             activeSubjectId={activeSubject.id}
-            subjectNotedCountMap={noteStats.subjectNotedCountMap}
             onSelectSubject={setActiveSubjectId}
           />
 
@@ -128,13 +126,10 @@ export function StudyTrackerApp() {
             <div className="lg:col-span-7">
               <WeeklyTrackerTable
                 subject={activeSubject}
-                notedCount={
-                  noteStats.subjectNotedCountMap[activeSubject.id] ?? 0
+                onUpdateNote={(note) =>
+                  updateSubjectNote(activeSubject.id, note)
                 }
-                onUpdateWeekNote={(weekIndex, note) =>
-                  updateWeekNote(activeSubject.id, weekIndex, note)
-                }
-                onResetNotes={() => resetSubjectNotes(activeSubject.id)}
+                onResetNote={() => resetSubjectNote(activeSubject.id)}
               />
             </div>
           </div>

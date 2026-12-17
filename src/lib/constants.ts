@@ -35,8 +35,7 @@ export function createDefaultSubject(index: number): Subject {
       sessionStartMs: null,
       lastSeenMs: null,
     },
-    weekNotes: createEmptyWeekNotes(),
-    weeks: createEmptyWeeks(),
+    note: "",
   };
 }
 

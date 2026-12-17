@@ -1,18 +1,17 @@
 "use client";
 
+import { StickyNote } from "lucide-react";
 import type { Subject } from "@/types/study";
 
 interface SubjectTabsProps {
   subjects: Subject[];
   activeSubjectId: string;
-  subjectNotedCountMap: Record<string, number>;
   onSelectSubject: (subjectId: string) => void;
 }
 
 export function SubjectTabs({
   subjects,
   activeSubjectId,
-  subjectNotedCountMap,
   onSelectSubject,
 }: SubjectTabsProps) {
   return (
@@ -24,7 +23,7 @@ export function SubjectTabs({
       {subjects.map((subject) => {
         const isActive = subject.id === activeSubjectId;
         const isRunning = subject.timer.status === "running";
-        const notedCount = subjectNotedCountMap[subject.id] ?? 0;
+        const hasNote = subject.note.trim().length > 0;
 
         return (
           <button
@@ -51,16 +50,13 @@ export function SubjectTabs({
               }`}
             />
             <span className="max-w-[160px] truncate">{subject.name}</span>
-            <span
-              className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
-                isActive
-                  ? "bg-indigo-500/20 text-indigo-200"
-                  : "bg-zinc-800/80 text-zinc-400"
-              }`}
-              title={`${notedCount}/15 tuần có ghi chú`}
-            >
-              {notedCount}/15
-            </span>
+            {hasNote && (
+              <StickyNote
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  isActive ? "text-indigo-300" : "text-zinc-500"
+                }`}
+              />
+            )}
           </button>
         );
       })}

@@ -27,7 +27,7 @@ export function OverallStatsPanel({
               Thống kê tổng quan
             </h2>
             <p className="text-xs text-zinc-500">
-              Tổng thời gian học &amp; ghi chú của 6 môn (15 tuần/môn)
+              Tổng thời gian học &amp; ghi chú của 6 môn
             </p>
           </div>
         </div>
@@ -55,14 +55,14 @@ export function OverallStatsPanel({
 
         <div className="rounded-xl border border-zinc-800/80 bg-[#0b0b0e] p-4">
           <div className="flex items-center justify-between text-xs text-zinc-400">
-            <span>Ghi chú đã tạo (90 tuần)</span>
+            <span>Ghi chú môn học</span>
             <NotebookPen className="h-3.5 w-3.5 text-indigo-400" />
           </div>
           <div className="mt-2 font-mono text-2xl font-semibold text-indigo-300 tabular-nums sm:text-3xl">
-            {noteStats.totalNotedWeeks}/{noteStats.totalWeeks}
+            {noteStats.notedSubjectsCount}/{noteStats.totalSubjectsCount}
           </div>
           <div className="mt-1.5 text-xs text-zinc-500">
-            Tuần học đã có nội dung ghi chú
+            Môn học đang có ghi chú
           </div>
         </div>
       </div>

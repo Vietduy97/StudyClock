@@ -141,16 +141,36 @@ function sanitizeSubject(rawSubject: unknown, index: number, now: number): Subje
     DEFAULT_GOAL_HOURS
   );
 
+  let note = "";
+  if (typeof rawSubject.note === "string") {
+    note = rawSubject.note.slice(0, 10000);
+  } else if (Array.isArray(rawSubject.weekNotes)) {
+    // Migrate any previously entered weekly notes into the single subject note
+    const nonEmpty = rawSubject.weekNotes
+      .map((item, idx) =>
+        typeof item === "string" && item.trim().length > 0
+          ? `Tuần ${idx + 1}: ${item.trim()}`
+          : ""
+      )
+      .filter((line) => line.length > 0);
+    if (nonEmpty.length > 0) {
+      note = nonEmpty.join("\n").slice(0, 10000);
+    }
+  }
+
   return {
     id: `subject-${index}`,
     index,
     name,
     goalHours,
     timer: sanitizeSubjectTimer(rawSubject.timer, now),
-    weekNotes: sanitizeWeekNotes(rawSubject.weekNotes),
-    weeks: Array.isArray(rawSubject.weeks)
-      ? sanitizeWeeks(rawSubject.weeks)
-      : fallback.weeks,
+    note,
+    ...(Array.isArray(rawSubject.weekNotes)
+      ? { weekNotes: sanitizeWeekNotes(rawSubject.weekNotes) }
+      : {}),
+    ...(Array.isArray(rawSubject.weeks)
+      ? { weeks: sanitizeWeeks(rawSubject.weeks) }
+      : {}),
   };
 }
 
