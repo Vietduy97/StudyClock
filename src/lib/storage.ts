@@ -47,6 +47,17 @@ function sanitizeWeekValue(value: unknown): WeekPercentage {
   return stepped as WeekPercentage;
 }
 
+function sanitizeWeekNotes(rawNotes: unknown): string[] {
+  const result: string[] = [];
+  const source = Array.isArray(rawNotes) ? rawNotes : [];
+
+  for (let i = 0; i < WEEKS_PER_SUBJECT; i++) {
+    const val = source[i];
+    result.push(typeof val === "string" ? val.slice(0, 1000) : "");
+  }
+  return result;
+}
+
 function sanitizeWeeks(rawWeeks: unknown): WeekPercentage[] {
   const result: WeekPercentage[] = [];
   const source = Array.isArray(rawWeeks) ? rawWeeks : [];
@@ -136,12 +147,24 @@ function sanitizeSubject(rawSubject: unknown, index: number, now: number): Subje
     name,
     goalHours,
     timer: sanitizeSubjectTimer(rawSubject.timer, now),
-    weeks: sanitizeWeeks(rawSubject.weeks),
+    weekNotes: sanitizeWeekNotes(rawSubject.weekNotes),
+    weeks: Array.isArray(rawSubject.weeks)
+      ? sanitizeWeeks(rawSubject.weeks)
+      : fallback.weeks,
   };
 }
 
 function sanitizeCountdown(raw: unknown, now: number): MasterCountdownState {
-  const fallback = createDefaultState().countdown;
+  const fallback: MasterCountdownState = {
+    inputHours: 50,
+    inputMinutes: 0,
+    inputSeconds: 0,
+    initialDurationMs: 50 * 3600 * 1000,
+    remainingMs: 50 * 3600 * 1000,
+    status: "idle",
+    sessionStartMs: null,
+    lastSeenMs: null,
+  };
   if (!isRecord(raw)) {
     return fallback;
   }
@@ -261,8 +284,10 @@ export function sanitizeState(raw: unknown, now: number): StudyTrackerState {
   return {
     version: STATE_VERSION,
     activeSubjectId,
-    countdown: sanitizeCountdown(raw.countdown, now),
     subjects,
+    ...(isRecord(raw.countdown)
+      ? { countdown: sanitizeCountdown(raw.countdown, now) }
+      : {}),
   };
 }
 

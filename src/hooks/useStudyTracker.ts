@@ -3,22 +3,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createDefaultState,
-  createEmptyWeeks,
-  MAX_COUNTDOWN_HOURS,
+  createEmptyWeekNotes,
   MAX_GOAL_HOURS,
   STORAGE_KEY,
   WEEKS_PER_SUBJECT,
 } from "@/lib/constants";
-import { calculateProgressStatistics } from "@/lib/stats";
+import { calculateNoteStatistics } from "@/lib/stats";
 import { loadStateFromStorage, sanitizeState, saveStateToStorage } from "@/lib/storage";
-import {
-  getCountdownRemainingMs,
-  getSubjectElapsedMs,
-  hmsToMs,
-  syncCountdownClock,
-  syncSubjectTimerClock,
-} from "@/lib/time";
-import type { StudyTrackerState, WeekPercentage } from "@/types/study";
+import { getSubjectElapsedMs, syncSubjectTimerClock } from "@/lib/time";
+import type { StudyTrackerState } from "@/types/study";
 
 const CHECKPOINT_INTERVAL_MS = 10_000;
 const VISUAL_TICK_MS = 250;
@@ -62,39 +55,17 @@ export function useStudyTracker() {
     saveStateToStorage(loaded);
   }, []);
 
-  const hasAnyRunningTimer = useMemo(() => {
-    if (state.countdown.status === "running") return true;
-    return state.subjects.some((subject) => subject.timer.status === "running");
-  }, [state.countdown.status, state.subjects]);
+  const hasAnyRunningTimer = useMemo(
+    () => state.subjects.some((subject) => subject.timer.status === "running"),
+    [state.subjects]
+  );
 
-  // Synchronize all running timers with current wall clock (handles expiry + backward clock jumps)
+  // Synchronize all running subject timers with current wall clock
   const syncRunningTimers = useCallback(
     (currentNow: number, forcePersist: boolean) => {
       const prev = stateRef.current;
-      let countdownChanged = false;
       let subjectsChanged = false;
-      let clockJumpOrCompletion = false;
-
-      let nextCountdown = prev.countdown;
-      if (prev.countdown.status === "running") {
-        const synced = syncCountdownClock(prev.countdown, currentNow);
-        if (
-          synced.status !== prev.countdown.status ||
-          synced.sessionStartMs !== prev.countdown.sessionStartMs ||
-          synced.remainingMs !== prev.countdown.remainingMs
-        ) {
-          nextCountdown = synced;
-          countdownChanged = true;
-          clockJumpOrCompletion = true;
-        } else if (
-          (forcePersist ||
-            currentNow - lastCheckpointRef.current >= CHECKPOINT_INTERVAL_MS) &&
-          synced.lastSeenMs !== prev.countdown.lastSeenMs
-        ) {
-          nextCountdown = synced;
-          countdownChanged = true;
-        }
-      }
+      let clockJump = false;
 
       const nextSubjects = prev.subjects.map((subject) => {
         if (subject.timer.status !== "running") return subject;
@@ -105,7 +76,7 @@ export function useStudyTracker() {
           synced.sessionStartMs !== subject.timer.sessionStartMs
         ) {
           subjectsChanged = true;
-          clockJumpOrCompletion = true;
+          clockJump = true;
           return { ...subject, timer: synced };
         }
 
@@ -121,13 +92,16 @@ export function useStudyTracker() {
         return subject;
       });
 
-      if (countdownChanged || subjectsChanged) {
+      if (subjectsChanged) {
         const nextState: StudyTrackerState = {
           ...prev,
-          countdown: countdownChanged ? nextCountdown : prev.countdown,
-          subjects: subjectsChanged ? nextSubjects : prev.subjects,
+          subjects: nextSubjects,
         };
-        if (forcePersist || clockJumpOrCompletion || currentNow - lastCheckpointRef.current >= CHECKPOINT_INTERVAL_MS) {
+        if (
+          forcePersist ||
+          clockJump ||
+          currentNow - lastCheckpointRef.current >= CHECKPOINT_INTERVAL_MS
+        ) {
           lastCheckpointRef.current = currentNow;
           saveStateToStorage(nextState);
         }
@@ -211,136 +185,6 @@ export function useStudyTracker() {
     },
     [commitState]
   );
-
-  // --- Master Countdown Actions ---
-  const updateCountdownInputs = useCallback(
-    (hours: number, minutes: number, seconds: number) => {
-      const safeH = Math.max(0, Math.min(MAX_COUNTDOWN_HOURS, Math.floor(Number.isFinite(hours) ? hours : 0)));
-      const safeM = Math.max(0, Math.min(59, Math.floor(Number.isFinite(minutes) ? minutes : 0)));
-      const safeS = Math.max(0, Math.min(59, Math.floor(Number.isFinite(seconds) ? seconds : 0)));
-      const totalMs = hmsToMs(safeH, safeM, safeS);
-
-      commitState((prev) => {
-        if (prev.countdown.status !== "idle") return prev;
-        return {
-          ...prev,
-          countdown: {
-            ...prev.countdown,
-            inputHours: safeH,
-            inputMinutes: safeM,
-            inputSeconds: safeS,
-            initialDurationMs: totalMs,
-            remainingMs: totalMs,
-          },
-        };
-      });
-    },
-    [commitState]
-  );
-
-  const startCountdown = useCallback(() => {
-    const currentNow = Date.now();
-    setNow(currentNow);
-
-    commitState((prev) => {
-      if (prev.countdown.status !== "idle") return prev;
-      const totalMs = hmsToMs(
-        prev.countdown.inputHours,
-        prev.countdown.inputMinutes,
-        prev.countdown.inputSeconds
-      );
-      if (totalMs <= 0) return prev;
-
-      lastCheckpointRef.current = currentNow;
-      return {
-        ...prev,
-        countdown: {
-          ...prev.countdown,
-          initialDurationMs: totalMs,
-          remainingMs: totalMs,
-          status: "running",
-          sessionStartMs: currentNow,
-          lastSeenMs: currentNow,
-        },
-      };
-    });
-  }, [commitState]);
-
-  const pauseCountdown = useCallback(() => {
-    const currentNow = Date.now();
-    setNow(currentNow);
-
-    commitState((prev) => {
-      if (prev.countdown.status !== "running") return prev;
-      const remaining = getCountdownRemainingMs(prev.countdown, currentNow);
-      return {
-        ...prev,
-        countdown: {
-          ...prev.countdown,
-          remainingMs: remaining,
-          status: remaining <= 0 ? "completed" : "paused",
-          sessionStartMs: null,
-          lastSeenMs: null,
-        },
-      };
-    });
-  }, [commitState]);
-
-  const resumeCountdown = useCallback(() => {
-    const currentNow = Date.now();
-    setNow(currentNow);
-
-    commitState((prev) => {
-      if (prev.countdown.status !== "paused") return prev;
-      if (prev.countdown.remainingMs <= 0) {
-        return {
-          ...prev,
-          countdown: {
-            ...prev.countdown,
-            remainingMs: 0,
-            status: "completed",
-            sessionStartMs: null,
-            lastSeenMs: null,
-          },
-        };
-      }
-
-      lastCheckpointRef.current = currentNow;
-      return {
-        ...prev,
-        countdown: {
-          ...prev.countdown,
-          status: "running",
-          sessionStartMs: currentNow,
-          lastSeenMs: currentNow,
-        },
-      };
-    });
-  }, [commitState]);
-
-  const resetCountdown = useCallback(() => {
-    const currentNow = Date.now();
-    setNow(currentNow);
-
-    commitState((prev) => {
-      const configuredMs = hmsToMs(
-        prev.countdown.inputHours,
-        prev.countdown.inputMinutes,
-        prev.countdown.inputSeconds
-      );
-      return {
-        ...prev,
-        countdown: {
-          ...prev.countdown,
-          initialDurationMs: configuredMs,
-          remainingMs: configuredMs,
-          status: "idle",
-          sessionStartMs: null,
-          lastSeenMs: null,
-        },
-      };
-    });
-  }, [commitState]);
 
   // --- Subject Settings Actions ---
   const updateSubjectName = useCallback(
@@ -459,7 +303,7 @@ export function useStudyTracker() {
     [commitState]
   );
 
-  // Resets ONLY the subject timer; weekly progress is preserved untouched.
+  // Resets ONLY the subject timer; notes are preserved untouched.
   const resetSubjectTimer = useCallback(
     (subjectId: string) => {
       const currentNow = Date.now();
@@ -484,28 +328,23 @@ export function useStudyTracker() {
     [commitState]
   );
 
-  // --- 15-Week Progress Actions ---
-  const adjustWeekProgress = useCallback(
-    (subjectId: string, weekIndex: number, delta: 10 | -10) => {
+  // --- 15-Week Notes Actions ---
+  const updateWeekNote = useCallback(
+    (subjectId: string, weekIndex: number, note: string) => {
       if (weekIndex < 0 || weekIndex >= WEEKS_PER_SUBJECT) return;
+      const safeNote = note.slice(0, 1000);
 
       commitState((prev) => ({
         ...prev,
         subjects: prev.subjects.map((subject) => {
           if (subject.id !== subjectId) return subject;
-          const currentVal = subject.weeks[weekIndex] ?? 0;
-          const nextVal = Math.max(
-            0,
-            Math.min(100, Math.round((currentVal + delta) / 10) * 10)
-          ) as WeekPercentage;
+          if ((subject.weekNotes[weekIndex] ?? "") === safeNote) return subject;
 
-          if (nextVal === currentVal) return subject;
-
-          const nextWeeks = [...subject.weeks];
-          nextWeeks[weekIndex] = nextVal;
+          const nextNotes = [...subject.weekNotes];
+          nextNotes[weekIndex] = safeNote;
           return {
             ...subject,
-            weeks: nextWeeks,
+            weekNotes: nextNotes,
           };
         }),
       }));
@@ -513,8 +352,8 @@ export function useStudyTracker() {
     [commitState]
   );
 
-  // Resets ONLY the 15-week progress of the subject; timer history is preserved untouched.
-  const resetSubjectWeeks = useCallback(
+  // Resets ONLY the 15-week notes of the subject; timer history is preserved untouched.
+  const resetSubjectNotes = useCallback(
     (subjectId: string) => {
       commitState((prev) => ({
         ...prev,
@@ -522,7 +361,7 @@ export function useStudyTracker() {
           if (subject.id !== subjectId) return subject;
           return {
             ...subject,
-            weeks: createEmptyWeeks(),
+            weekNotes: createEmptyWeekNotes(),
           };
         }),
       }));
@@ -531,14 +370,10 @@ export function useStudyTracker() {
   );
 
   // --- Derived Real-Time Computations ---
-  const stats = useMemo(
-    () => calculateProgressStatistics(state.subjects),
+  const noteStats = useMemo(
+    () => calculateNoteStatistics(state.subjects),
     [state.subjects]
   );
-
-  const countdownRemainingMs = isHydrated
-    ? getCountdownRemainingMs(state.countdown, now)
-    : state.countdown.remainingMs;
 
   const subjectElapsedMap: Record<string, number> = {};
   let totalStudiedMs = 0;
@@ -564,24 +399,18 @@ export function useStudyTracker() {
     now,
     isHydrated,
     activeSubject,
-    stats,
-    countdownRemainingMs,
+    noteStats,
     subjectElapsedMap,
     totalStudiedMs,
     runningSubjectsCount,
     setActiveSubjectId,
-    updateCountdownInputs,
-    startCountdown,
-    pauseCountdown,
-    resumeCountdown,
-    resetCountdown,
     updateSubjectName,
     updateSubjectGoalHours,
     startSubjectTimer,
     pauseSubjectTimer,
     resumeSubjectTimer,
     resetSubjectTimer,
-    adjustWeekProgress,
-    resetSubjectWeeks,
+    updateWeekNote,
+    resetSubjectNotes,
   };
 }

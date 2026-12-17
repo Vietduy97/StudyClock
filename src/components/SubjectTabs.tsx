@@ -1,19 +1,18 @@
 "use client";
 
-import { formatPercent } from "@/lib/stats";
 import type { Subject } from "@/types/study";
 
 interface SubjectTabsProps {
   subjects: Subject[];
   activeSubjectId: string;
-  subjectProgressMap: Record<string, number>;
+  subjectNotedCountMap: Record<string, number>;
   onSelectSubject: (subjectId: string) => void;
 }
 
 export function SubjectTabs({
   subjects,
   activeSubjectId,
-  subjectProgressMap,
+  subjectNotedCountMap,
   onSelectSubject,
 }: SubjectTabsProps) {
   return (
@@ -25,7 +24,7 @@ export function SubjectTabs({
       {subjects.map((subject) => {
         const isActive = subject.id === activeSubjectId;
         const isRunning = subject.timer.status === "running";
-        const progress = subjectProgressMap[subject.id] ?? 0;
+        const notedCount = subjectNotedCountMap[subject.id] ?? 0;
 
         return (
           <button
@@ -58,8 +57,9 @@ export function SubjectTabs({
                   ? "bg-indigo-500/20 text-indigo-200"
                   : "bg-zinc-800/80 text-zinc-400"
               }`}
+              title={`${notedCount}/15 tuần có ghi chú`}
             >
-              {formatPercent(progress)}
+              {notedCount}/15
             </span>
           </button>
         );

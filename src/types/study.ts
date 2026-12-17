@@ -27,36 +27,19 @@ export interface Subject {
   name: string;
   goalHours: number;
   timer: SubjectTimerState;
-  weeks: WeekPercentage[];
+  weekNotes: string[];
+  weeks?: WeekPercentage[];
 }
 
 export interface StudyTrackerState {
   version: number;
   activeSubjectId: string;
-  countdown: MasterCountdownState;
   subjects: Subject[];
+  countdown?: MasterCountdownState;
 }
 
-export interface WeekStatusCounts {
-  completed: number;
-  inProgress: number;
-  notStarted: number;
-  total: number;
-}
-
-export interface SubjectProgressSummary {
-  subjectId: string;
-  subjectName: string;
-  progress: number;
-}
-
-export interface ProgressStatistics {
-  overallProgress: number;
-  subjectProgressMap: Record<string, number>;
-  weekCounts: WeekStatusCounts;
-  highestProgress: number;
-  lowestProgress: number;
-  highestSubjects: SubjectProgressSummary[];
-  lowestSubjects: SubjectProgressSummary[];
-  isAllEqual: boolean;
+export interface NoteStatistics {
+  totalNotedWeeks: number;
+  totalWeeks: number;
+  subjectNotedCountMap: Record<string, number>;
 }

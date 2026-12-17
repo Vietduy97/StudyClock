@@ -1,14 +1,13 @@
 "use client";
 
-import { BookOpen, Clock } from "lucide-react";
-import { formatPercent } from "@/lib/stats";
+import { BookOpen, Clock, StickyNote } from "lucide-react";
 import { formatDurationMs, formatHoursCompact, hoursToMs } from "@/lib/time";
 import type { Subject } from "@/types/study";
 
 interface SubjectOverviewGridProps {
   subjects: Subject[];
   activeSubjectId: string;
-  subjectProgressMap: Record<string, number>;
+  subjectNotedCountMap: Record<string, number>;
   subjectElapsedMap: Record<string, number>;
   onSelectSubject: (subjectId: string) => void;
 }
@@ -16,7 +15,7 @@ interface SubjectOverviewGridProps {
 export function SubjectOverviewGrid({
   subjects,
   activeSubjectId,
-  subjectProgressMap,
+  subjectNotedCountMap,
   subjectElapsedMap,
   onSelectSubject,
 }: SubjectOverviewGridProps) {
@@ -33,7 +32,7 @@ export function SubjectOverviewGrid({
           </h2>
         </div>
         <span className="text-xs text-zinc-500">
-          Chọn môn để quản lý timer &amp; 15 tuần
+          Chọn môn để quản lý timer &amp; ghi chú 15 tuần
         </span>
       </div>
 
@@ -42,11 +41,22 @@ export function SubjectOverviewGrid({
           const isActive = subject.id === activeSubjectId;
           const isRunning = subject.timer.status === "running";
           const isPaused = subject.timer.status === "paused";
-          const weekProgress = subjectProgressMap[subject.id] ?? 0;
+          const notedCount = subjectNotedCountMap[subject.id] ?? 0;
           const elapsedMs = subjectElapsedMap[subject.id] ?? 0;
           const goalMs = hoursToMs(subject.goalHours);
           const timeGoalPct = goalMs > 0 ? (elapsedMs / goalMs) * 100 : 0;
-          const completedWeeks = subject.weeks.filter((w) => w === 100).length;
+
+          const latestNoteIdx = [...subject.weekNotes]
+            .reverse()
+            .findIndex((n) => n.trim().length > 0);
+          const latestNoteWeek =
+            latestNoteIdx >= 0
+              ? subject.weekNotes.length - latestNoteIdx
+              : null;
+          const latestNoteText =
+            latestNoteWeek !== null
+              ? subject.weekNotes[latestNoteWeek - 1].trim()
+              : "";
 
           return (
             <button
@@ -70,7 +80,7 @@ export function SubjectOverviewGrid({
                     </h3>
                   </div>
                   <p className="mt-1 text-xs text-zinc-500">
-                    {completedWeeks}/15 tuần hoàn thành
+                    {notedCount}/15 tuần có ghi chú
                   </p>
                 </div>
 
@@ -86,22 +96,21 @@ export function SubjectOverviewGrid({
                 ) : null}
               </div>
 
-              {/* 15-Week Progress */}
-              <div className="mt-4">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-zinc-400">Tiến độ 15 tuần</span>
-                  <span className="font-mono font-semibold text-zinc-100 tabular-nums">
-                    {formatPercent(weekProgress)}
+              {/* Note Preview */}
+              <div className="mt-4 rounded-lg border border-zinc-800/70 bg-[#0b0b0e] px-3 py-2">
+                <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">
+                  <StickyNote className="h-3 w-3 text-indigo-400/80" />
+                  <span>
+                    {latestNoteWeek !== null
+                      ? `Ghi chú gần nhất (Tuần ${latestNoteWeek})`
+                      : "Ghi chú"}
                   </span>
                 </div>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-800">
-                  <div
-                    className={`h-full rounded-full transition-all duration-300 ${
-                      weekProgress >= 100 ? "bg-emerald-500" : "bg-indigo-500"
-                    }`}
-                    style={{ width: `${Math.min(100, Math.max(0, weekProgress))}%` }}
-                  />
-                </div>
+                <p className="mt-1 truncate text-xs text-zinc-300">
+                  {latestNoteText || (
+                    <span className="text-zinc-600">Chưa có ghi chú</span>
+                  )}
+                </p>
               </div>
 
               {/* Study Time Summary */}

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Header } from "@/components/Header";
-import { MasterCountdownCard } from "@/components/MasterCountdownCard";
 import { OverallStatsPanel } from "@/components/OverallStatsPanel";
 import { SubjectOverviewGrid } from "@/components/SubjectOverviewGrid";
 import { SubjectTabs } from "@/components/SubjectTabs";
@@ -16,25 +15,19 @@ export function StudyTrackerApp() {
     state,
     isHydrated,
     activeSubject,
-    stats,
-    countdownRemainingMs,
+    noteStats,
     subjectElapsedMap,
     totalStudiedMs,
     runningSubjectsCount,
     setActiveSubjectId,
-    updateCountdownInputs,
-    startCountdown,
-    pauseCountdown,
-    resumeCountdown,
-    resetCountdown,
     updateSubjectName,
     updateSubjectGoalHours,
     startSubjectTimer,
     pauseSubjectTimer,
     resumeSubjectTimer,
     resetSubjectTimer,
-    adjustWeekProgress,
-    resetSubjectWeeks,
+    updateWeekNote,
+    resetSubjectNotes,
   } = useStudyTracker();
 
   const [formattedDate, setFormattedDate] = useState<string>("");
@@ -58,16 +51,9 @@ export function StudyTrackerApp() {
   if (!isHydrated) {
     return (
       <div className="min-h-screen bg-[#09090b]">
-        <Header
-          formattedDate=""
-          runningSubjectsCount={0}
-          isCountdownRunning={false}
-        />
+        <Header formattedDate="" runningSubjectsCount={0} />
         <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <div className="h-[360px] animate-pulse rounded-xl border border-zinc-800/80 bg-[#111114] lg:col-span-5" />
-            <div className="h-[360px] animate-pulse rounded-xl border border-zinc-800/80 bg-[#111114] lg:col-span-7" />
-          </div>
+          <div className="h-[180px] animate-pulse rounded-xl border border-zinc-800/80 bg-[#111114]" />
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
@@ -86,43 +72,26 @@ export function StudyTrackerApp() {
       <Header
         formattedDate={formattedDate}
         runningSubjectsCount={runningSubjectsCount}
-        isCountdownRunning={state.countdown.status === "running"}
       />
 
       <main className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
-        {/* 2. Dashboard: Master Countdown + Overall Statistics */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <MasterCountdownCard
-              countdown={state.countdown}
-              remainingMs={countdownRemainingMs}
-              onUpdateInputs={updateCountdownInputs}
-              onStart={startCountdown}
-              onPause={pauseCountdown}
-              onResume={resumeCountdown}
-              onReset={resetCountdown}
-            />
-          </div>
+        {/* Dashboard: Overall Statistics */}
+        <OverallStatsPanel
+          totalStudiedMs={totalStudiedMs}
+          runningSubjectsCount={runningSubjectsCount}
+          noteStats={noteStats}
+        />
 
-          <div className="lg:col-span-7">
-            <OverallStatsPanel
-              totalStudiedMs={totalStudiedMs}
-              runningSubjectsCount={runningSubjectsCount}
-              stats={stats}
-            />
-          </div>
-        </div>
-
-        {/* 3. Subject Overview: 6 Subjects & Individual Progress */}
+        {/* Subject Overview: 6 Subjects */}
         <SubjectOverviewGrid
           subjects={state.subjects}
           activeSubjectId={activeSubject.id}
-          subjectProgressMap={stats.subjectProgressMap}
+          subjectNotedCountMap={noteStats.subjectNotedCountMap}
           subjectElapsedMap={subjectElapsedMap}
           onSelectSubject={handleSelectFromOverview}
         />
 
-        {/* 4, 5, 6. Subject Tabs + Subject Timer + 15-Week Weekly Tracker */}
+        {/* Subject Tabs + Subject Timer + 15-Week Notes */}
         <section
           ref={workspaceRef}
           aria-label="Chi tiết môn học đang chọn"
@@ -131,7 +100,7 @@ export function StudyTrackerApp() {
           <SubjectTabs
             subjects={state.subjects}
             activeSubjectId={activeSubject.id}
-            subjectProgressMap={stats.subjectProgressMap}
+            subjectNotedCountMap={noteStats.subjectNotedCountMap}
             onSelectSubject={setActiveSubjectId}
           />
 
@@ -159,11 +128,13 @@ export function StudyTrackerApp() {
             <div className="lg:col-span-7">
               <WeeklyTrackerTable
                 subject={activeSubject}
-                subjectProgress={stats.subjectProgressMap[activeSubject.id] ?? 0}
-                onAdjustWeek={(weekIndex, delta) =>
-                  adjustWeekProgress(activeSubject.id, weekIndex, delta)
+                notedCount={
+                  noteStats.subjectNotedCountMap[activeSubject.id] ?? 0
                 }
-                onResetWeeks={() => resetSubjectWeeks(activeSubject.id)}
+                onUpdateWeekNote={(weekIndex, note) =>
+                  updateWeekNote(activeSubject.id, weekIndex, note)
+                }
+                onResetNotes={() => resetSubjectNotes(activeSubject.id)}
               />
             </div>
           </div>

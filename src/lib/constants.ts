@@ -15,6 +15,10 @@ export const VALID_WEEK_STEPS: readonly WeekPercentage[] = [
   0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100,
 ] as const;
 
+export function createEmptyWeekNotes(): string[] {
+  return Array.from({ length: WEEKS_PER_SUBJECT }, () => "");
+}
+
 export function createEmptyWeeks(): WeekPercentage[] {
   return Array.from({ length: WEEKS_PER_SUBJECT }, () => 0 as WeekPercentage);
 }
@@ -31,6 +35,7 @@ export function createDefaultSubject(index: number): Subject {
       sessionStartMs: null,
       lastSeenMs: null,
     },
+    weekNotes: createEmptyWeekNotes(),
     weeks: createEmptyWeeks(),
   };
 }
@@ -43,16 +48,6 @@ export function createDefaultState(): StudyTrackerState {
   return {
     version: STATE_VERSION,
     activeSubjectId: subjects[0].id,
-    countdown: {
-      inputHours: 50,
-      inputMinutes: 0,
-      inputSeconds: 0,
-      initialDurationMs: 50 * 3600 * 1000,
-      remainingMs: 50 * 3600 * 1000,
-      status: "idle",
-      sessionStartMs: null,
-      lastSeenMs: null,
-    },
     subjects,
   };
 }
